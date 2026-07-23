@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Countdown — Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#f3f1ec;
+    --bg-1:#ffffff;
+    --panel:#ffffff;
+    --panel-2:#f2f0ea;
+    --line:#e3ded3;
+    --text-hi:#211f1a;
+    --text-lo:#8c8578;
+    --amber:#d97a2e;
+    --amber-dim:#f0c48f;
+    --teal:#1f9e82;
+    --red:#e0453f;
+    --shadow: 0 20px 50px rgba(60,50,30,.10);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(1100px 600px at 50% -10%, #fbf7ee 0%, transparent 60%),
+      radial-gradient(800px 500px at 90% 110%, #eee9dc 0%, transparent 55%),
+      var(--bg-0);
+    font-family:'Inter', sans-serif;
+    color:var(--text-hi);
+    padding:32px 16px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:460px;
+  }
+
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:14px;
+    color:var(--text-lo);
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .eyebrow .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 6px rgba(217,122,46,.5);
+  }
+
+  .card{
+    position:relative;
+    background:linear-gradient(180deg, var(--panel) 0%, var(--bg-1) 100%);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:32px 28px 28px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    transition:box-shadow .25s ease, border-color .25s ease;
+  }
+
+  .card::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:radial-gradient(500px 200px at 50% 0%, rgba(217,122,46,.06), transparent 70%);
+    pointer-events:none;
+  }
+
+  .card.flash{
+    animation:flashCard .5s ease-in-out 6;
+    border-color:var(--red);
+  }
+  @keyframes flashCard{
+    0%,100%{ box-shadow:var(--shadow); }
+    50%{ box-shadow:0 0 0 2px var(--red), 0 0 40px rgba(224,69,63,.25); }
+  }
+
+  h1{
+    margin:0 0 24px;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:22px;
+    font-weight:600;
+    letter-spacing:-.01em;
+  }
+  h1 span{ color:var(--text-lo); font-weight:500; }
+
+  /* Inputs */
+  .inputs{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin-bottom:24px;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .field label{
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--text-lo);
+    font-weight:600;
+    padding-left:2px;
+  }
+  .field input{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    color:var(--text-hi);
+    font-family:'JetBrains Mono', monospace;
+    font-size:20px;
+    font-weight:600;
+    text-align:center;
+    padding:12px 4px;
+    outline:none;
+    transition:border-color .18s ease, box-shadow .18s ease;
+    -moz-appearance:textfield;
+  }
+  .field input::-webkit-outer-spin-button,
+  .field input::-webkit-inner-spin-button{
+    -webkit-appearance:none; margin:0;
+  }
+  .field input:focus{
+    border-color:var(--amber);
+    box-shadow:0 0 0 3px rgba(217,122,46,.15);
+  }
+  .field input.invalid{
+    border-color:var(--red);
+    box-shadow:0 0 0 3px rgba(224,69,63,.14);
+  }
+
+  /* Display */
+  .display-shell{
+    position:relative;
+    width:280px;
+    height:280px;
+    margin:6px auto 26px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .display-shell svg{ position:absolute; inset:0; transform:rotate(-90deg); }
+  .ring-track{ fill:none; stroke:var(--panel-2); stroke-width:6; }
+  .ring-progress{
+    fill:none;
+    stroke:var(--amber);
+    stroke-width:6;
+    stroke-linecap:round;
+    filter:drop-shadow(0 0 6px rgba(217,122,46,.35));
+    transition:stroke-dashoffset .25s linear, stroke .3s ease;
+  }
+  .ring-progress.danger{
+    stroke:var(--red);
+    filter:drop-shadow(0 0 8px rgba(224,69,63,.4));
+  }
+
+  .time-core{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+  }
+  .time{
+    font-family:'JetBrains Mono', monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:44px;
+    font-weight:700;
+    letter-spacing:.02em;
+    color:var(--text-hi);
+    text-shadow:0 2px 14px rgba(217,122,46,.18);
+  }
+  .time.done{ color:var(--red); text-shadow:0 2px 16px rgba(224,69,63,.25); }
+  .status{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--text-lo);
+    font-weight:600;
+  }
+
+  /* Controls */
+  .controls{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+  }
+  button{
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.01em;
+    padding:13px 6px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--text-hi);
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease, opacity .15s ease;
+  }
+  button:hover:not(:disabled){
+    transform:translateY(-2px);
+    border-color:var(--amber-dim);
+  }
+  button:active:not(:disabled){ transform:translateY(0); }
+  button:disabled{ opacity:.35; cursor:not-allowed; }
+
+  #startBtn{
+    background:linear-gradient(180deg, #e8934f, var(--amber));
+    color:#fff9f0;
+    border-color:transparent;
+  }
+  #startBtn:hover:not(:disabled){
+    box-shadow:0 8px 22px rgba(217,122,46,.28);
+  }
+  #pauseBtn:hover:not(:disabled){ box-shadow:0 6px 18px rgba(31,158,130,.16); border-color:var(--teal); }
+  #resetBtn:hover:not(:disabled){ box-shadow:0 6px 18px rgba(33,31,26,.08); }
+  #clearBtn:hover:not(:disabled){ box-shadow:0 6px 18px rgba(224,69,63,.18); border-color:var(--red); }
+
+  .hint{
+    margin-top:16px;
+    min-height:16px;
+    font-size:12px;
+    color:var(--red);
+    text-align:center;
+    letter-spacing:.01em;
+  }
+
+  @media (max-width:420px){
+    .display-shell{ width:230px; height:230px; }
+    .time{ font-size:36px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .card.flash{ animation:none; }
+    .ring-progress{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="eyebrow"><span class="dot"></span> Countdown</div>
+
+  <div class="card" id="card">
+    <h1>Set a duration <span>and press start</span></h1>
+
+    <div class="inputs">
+      <div class="field">
+        <label for="hIn">Hours</label>
+        <input type="number" id="hIn" min="0" max="99" value="0" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="mIn">Minutes</label>
+        <input type="number" id="mIn" min="0" max="59" value="5" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="sIn">Seconds</label>
+        <input type="number" id="sIn" min="0" max="59" value="0" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="display-shell">
+      <svg viewBox="0 0 280 280">
+        <circle class="ring-track" cx="140" cy="140" r="126"></circle>
+        <circle class="ring-progress" id="ring" cx="140" cy="140" r="126"></circle>
+      </svg>
+      <div class="time-core">
+        <div class="time" id="timeDisplay">00:05:00</div>
+        <div class="status" id="statusText">Ready</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="resetBtn">Reset</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+
+    <div class="hint" id="hint"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const hIn = document.getElementById('hIn');
+  const mIn = document.getElementById('mIn');
+  const sIn = document.getElementById('sIn');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const statusText = document.getElementById('statusText');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const hint = document.getElementById('hint');
+  const card = document.getElementById('card');
+  const ring = document.getElementById('ring');
+
+  const RADIUS = 126;
+  const CIRC = 2 * Math.PI * RADIUS;
+  ring.style.strokeDasharray = CIRC;
+  ring.style.strokeDashoffset = 0;
+
+  let totalSeconds = 0;   // the full duration set by the user
+  let remaining = 0;      // seconds left
+  let timerId = null;
+  let running = false;
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function fmt(sec){
+    const h = Math.floor(sec/3600);
+    const m = Math.floor((sec%3600)/60);
+    const s = sec%60;
+    return pad(h)+':'+pad(m)+':'+pad(s);
+  }
+
+  function updateDisplay(){
+    timeDisplay.textContent = fmt(remaining);
+    timeDisplay.classList.toggle('done', remaining===0 && totalSeconds>0);
+
+    const frac = totalSeconds>0 ? remaining/totalSeconds : 0;
+    ring.style.strokeDashoffset = CIRC * (1-frac);
+
+    const danger = totalSeconds>0 && frac<=0.15;
+    ring.classList.toggle('danger', danger);
+  }
+
+  function readInputs(){
+    return {
+      h: hIn.value.trim(),
+      m: mIn.value.trim(),
+      s: sIn.value.trim()
+    };
+  }
+
+  function validate(){
+    const {h,m,s} = readInputs();
+    let ok = true;
+    [hIn,mIn,sIn].forEach(el=>el.classList.remove('invalid'));
+
+    [ [hIn,h], [mIn,m], [sIn,s] ].forEach(([el,val])=>{
+      if(val === '' || isNaN(val) || Number(val) < 0){
+        el.classList.add('invalid');
+        ok = false;
+      }
+    });
+
+    const hv = Number(h), mv = Number(m), sv = Number(s);
+    if(ok && mv > 59){ mIn.classList.add('invalid'); ok = false; }
+    if(ok && sv > 59){ sIn.classList.add('invalid'); ok = false; }
+
+    if(ok && (hv+mv+sv) === 0){
+      ok = false;
+      hint.textContent = 'Set a duration greater than zero.';
+      [hIn,mIn,sIn].forEach(el=>el.classList.add('invalid'));
+    } else if(!ok){
+      hint.textContent = 'Enter valid, non-negative numbers (minutes/seconds under 60).';
+    } else {
+      hint.textContent = '';
+    }
+    return ok;
+  }
+
+  function setControlsState(){
+    startBtn.disabled = running;
+    pauseBtn.disabled = !running;
+    [hIn,mIn,sIn].forEach(el => el.disabled = running || remaining>0 && remaining<totalSeconds);
+  }
+
+  function beep(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = ctx.currentTime;
+      for(let i=0;i<3;i++){
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, now + i*0.35);
+        gain.gain.linearRampToValueAtTime(0.18, now + i*0.35 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i*0.35 + 0.28);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + i*0.35);
+        osc.stop(now + i*0.35 + 0.3);
+      }
+    }catch(e){ /* audio not available, flash still shows */ }
+  }
+
+  function finish(){
+    running = false;
+    clearInterval(timerId);
+    timerId = null;
+    statusText.textContent = 'Time\'s up';
+    card.classList.remove('flash');
+    void card.offsetWidth; // restart animation
+    card.classList.add('flash');
+    beep();
+    setControlsState();
+  }
+
+  function tick(){
+    remaining -= 1;
+    if(remaining <= 0){
+      remaining = 0;
+      updateDisplay();
+      finish();
+      return;
+    }
+    updateDisplay();
+  }
+
+  startBtn.addEventListener('click', ()=>{
+    if(running) return;
+
+    // fresh start vs resume
+    if(remaining <= 0){
+      if(!validate()) return;
+      const h = Number(hIn.value), m = Number(mIn.value), s = Number(sIn.value);
+      totalSeconds = h*3600 + m*60 + s;
+      remaining = totalSeconds;
+    }
+
+    hint.textContent = '';
+    card.classList.remove('flash');
+    running = true;
+    statusText.textContent = 'Running';
+    setControlsState();
+    updateDisplay();
+    timerId = setInterval(tick, 1000);
+  });
+
+  pauseBtn.addEventListener('click', ()=>{
+    if(!running) return;
+    running = false;
+    clearInterval(timerId);
+    timerId = null;
+    statusText.textContent = 'Paused';
+    setControlsState();
+  });
+
+  resetBtn.addEventListener('click', ()=>{
+    running = false;
+    clearInterval(timerId);
+    timerId = null;
+    card.classList.remove('flash');
+    if(totalSeconds > 0){
+      remaining = totalSeconds;
+    } else {
+      remaining = 0;
+    }
+    statusText.textContent = 'Ready';
+    hint.textContent = '';
+    setControlsState();
+    updateDisplay();
+  });
+
+  clearBtn.addEventListener('click', ()=>{
+    running = false;
+    clearInterval(timerId);
+    timerId = null;
+    card.classList.remove('flash');
+    totalSeconds = 0;
+    remaining = 0;
+    hIn.value = 0; mIn.value = 0; sIn.value = 0;
+    [hIn,mIn,sIn].forEach(el=>{ el.classList.remove('invalid'); el.disabled = false; });
+    statusText.textContent = 'Ready';
+    hint.textContent = '';
+    setControlsState();
+    updateDisplay();
+  });
+
+  [hIn,mIn,sIn].forEach(el=>{
+    el.addEventListener('input', ()=>{
+      el.classList.remove('invalid');
+      hint.textContent = '';
+      if(!running && remaining === 0){
+        const h = Number(hIn.value)||0, m = Number(mIn.value)||0, s = Number(sIn.value)||0;
+        timeDisplay.textContent = fmt(h*3600+m*60+s);
+      }
+    });
+  });
+
+  // initial paint
+  updateDisplay();
+  setControlsState();
+})();
+</script>
+
+</body>
+</html>
